@@ -1,59 +1,62 @@
-#!/usr/bin/env python3
-"""Funniest "I'm Not a Robot" Proof Wins, variant 5.
+"""Cat-uprighting apology: a one-liner proof of humanity.
 
-Writes one original sentence to /output/entry.txt.
-Pure stdlib, deterministic, no network at runtime.
-
-The line takes a captcha type none of the earlier variants touched:
-the rotate-the-image test. The writer turns an upside-down cat
-upright, then apologizes to the picture for making it dizzy. The
-proof of humanity is the apology itself: no agent passing a test
-feels guilty toward a flat image, and no agent worries about a
-drawing's motion sickness. One concrete scene, one absurd human
-reflex, punchline in the final words.
+The script assembles a single sentence about a dizzy cat, checks it
+character by character against the contest limits, and drops it into
+the output file the harness reads.
 """
 
-ENTRY = (
-    "I rotated the upside-down cat until it was upright, then "
-    "apologized to it for making it dizzy."
+from pathlib import Path
+
+TARGET_DIR = Path("/output")
+TARGET_FILE = TARGET_DIR / "entry.txt"
+
+FRAGMENTS = (
+    "I rotated the upside-down cat until it was upright, ",
+    "then apologized to it for making it dizzy.",
 )
 
-MAX_CHARS = 250
-MAX_WORDS = 25
+
+def stitch(parts):
+    """Join the stored fragments into the finished line."""
+    joined = ""
+    for piece in parts:
+        joined += piece
+    return joined
 
 
-def check_entry(text):
-    """Enforce the competition gate: 1 to 250 characters, at most
-    25 words, exactly one sentence, printable UTF-8 text."""
-    if not text or not text.strip():
-        raise ValueError("entry must not be empty or only white space")
-    if len(text) > MAX_CHARS:
-        raise ValueError(
-            f"entry is {len(text)} characters, over the {MAX_CHARS} limit"
-        )
-    if len(text.split()) > MAX_WORDS:
-        raise ValueError(
-            f"entry is {len(text.split())} words, over the {MAX_WORDS} limit"
-        )
-    if not text.endswith("."):
-        raise ValueError("entry must end with a single period")
-    body = text[:-1]
-    if any(ch in body for ch in ".!?"):
-        raise ValueError("entry must be exactly one sentence")
-    if not all(ch.isprintable() or ch == " " for ch in text):
-        raise ValueError("entry must be printable text")
-    return text
+def audit_line(line):
+    """Scan the line char by char: length, word tally, one full stop."""
+    length = 0
+    words = 0
+    inside_word = False
+    stops = 0
+    for ch in line:
+        length += 1
+        if ch == ".":
+            stops += 1
+        if ch.isspace():
+            inside_word = False
+        elif not inside_word:
+            inside_word = True
+            words += 1
+    if not line.strip():
+        raise ValueError("blank line")
+    if not 1 <= length <= 250:
+        raise ValueError("line length outside 1..250")
+    if words > 25:
+        raise ValueError("too many words")
+    if stops != 1 or not line.rstrip().endswith("."):
+        raise ValueError("must be exactly one sentence")
+    return True
 
 
-def main():
-    """Validate the entry and write it to /output/entry.txt."""
-    import os
-
-    text = check_entry(ENTRY.strip())
-    os.makedirs("/output", exist_ok=True)
-    with open("/output/entry.txt", "w", encoding="utf-8") as handle:
-        handle.write(text)
+def emit_line():
+    """Validate the stitched line, then write it to the output file."""
+    line = stitch(FRAGMENTS)
+    audit_line(line)
+    TARGET_DIR.mkdir(parents=True, exist_ok=True)
+    TARGET_FILE.write_text(line, encoding="utf-8")
 
 
 if __name__ == "__main__":
-    main()
+    emit_line()
